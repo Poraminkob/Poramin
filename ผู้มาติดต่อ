@@ -1,0 +1,686 @@
+```html
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>ระบบลงทะเบียนรถผู้มาติดต่อ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --tx: #1b2430;
+      --mu: #6b7785;
+      --bd: #d9e0e7;
+      --pr: #1f6feb;
+      --ok: #1a7f4b;
+      --wn: #b4540a;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #12171d;
+        --card: #1b232c;
+        --tx: #e8edf2;
+        --mu: #93a1b0;
+        --bd: #2e3946;
+        --pr: #4c93ff;
+        --ok: #4cc38a;
+        --wn: #f0a05a;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #12171d;
+      --card: #1b232c;
+      --tx: #e8edf2;
+      --mu: #93a1b0;
+      --bd: #2e3946;
+      --pr: #4c93ff;
+      --ok: #4cc38a;
+      --wn: #f0a05a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      background-color: var(--bg);
+      color: var(--tx);
+      font-family: "Sarabun", system-ui, -apple-system, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+    }
+    .app-card {
+      background-color: var(--card);
+      border: 1px solid var(--bd);
+      border-radius: 14px;
+    }
+    .app-input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--bd);
+      border-radius: 10px;
+      background-color: var(--bg);
+      color: var(--tx);
+      font: inherit;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .app-input:focus {
+      border-color: var(--pr);
+    }
+    .app-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--mu);
+      margin-bottom: 4px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 11px 12px;
+      border: 1px solid var(--bd);
+      background-color: var(--card);
+      color: var(--tx);
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn.active {
+      background-color: var(--pr);
+      border-color: var(--pr);
+      color: #ffffff;
+    }
+    .btn-primary {
+      padding: 10px 18px;
+      border: 0;
+      border-radius: 10px;
+      background-color: var(--pr);
+      color: #ffffff;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-secondary {
+      padding: 10px 16px;
+      border: 1px solid var(--bd);
+      border-radius: 10px;
+      background-color: var(--bg);
+      color: var(--tx);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 14px;
+      border-radius: 8px;
+    }
+    .status-in { color: var(--wn); font-weight: 600; }
+    .status-out { color: var(--ok); font-weight: 500; }
+    .muted-text { color: var(--mu); }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 14px;
+    }
+    th, td {
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--bd);
+      text-align: left;
+      vertical-align: middle;
+    }
+    th {
+      color: var(--mu);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="max-w-4xl mx-auto p-3.5 sm:p-5">
+    <!-- Header -->
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div class="flex items-center gap-2">
+        <span class="text-2xl">🚗</span>
+        <h1 class="text-xl font-bold m-0">ลงทะเบียนรถผู้มาติดต่อ</h1>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="connStatus" class="text-xs px-2.5 py-1 rounded-full border border-[var(--bd)] bg-[var(--card)] muted-text">
+          กำลังเชื่อมต่อ...
+        </span>
+        <button id="copyLinkBtn" type="button" class="btn-secondary btn-sm text-xs flex items-center gap-1" title="คัดลอกลิงก์สำหรับแชร์ให้พนักงาน">
+          🔗 แชร์ลิงก์
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="flex gap-2 mb-3.5">
+      <button id="t1" type="button" class="tab-btn active">รปภ. / พนักงานบันทึกข้อมูล</button>
+      <button id="t2" type="button" class="tab-btn">ผู้จัดการ / รายงาน</button>
+    </div>
+
+    <!-- Tab 1: Entry Form & Currently Inside List -->
+    <div id="p1">
+      <div class="app-card p-4 mb-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+          <div>
+            <label class="app-label" for="plate">ทะเบียนรถ *</label>
+            <input id="plate" class="app-input" placeholder="เช่น กข 1234 กทม." autocomplete="off">
+          </div>
+          <div>
+            <label class="app-label" for="type">ประเภทรถ</label>
+            <select id="type" class="app-input">
+              <option value="รถยนต์">รถยนต์</option>
+              <option value="รถจักรยานยนต์">รถจักรยานยนต์</option>
+            </select>
+          </div>
+          <div>
+            <label class="app-label" for="brand">ยี่ห้อ</label>
+            <select id="brand" class="app-input"></select>
+            <input id="brand2" class="app-input mt-1.5 hidden" placeholder="ระบุยี่ห้อรถ">
+          </div>
+          <div>
+            <label class="app-label" for="color">สี</label>
+            <input id="color" class="app-input" placeholder="เช่น ขาว, ดำ, บรอนซ์เงิน">
+          </div>
+          <div>
+            <label class="app-label" for="house">ติดต่อบ้านเลขที่ / แผนก *</label>
+            <input id="house" class="app-input" placeholder="เช่น 99/12">
+          </div>
+          <div>
+            <label class="app-label" for="tin">เวลาเข้า</label>
+            <input id="tin" type="datetime-local" class="app-input">
+          </div>
+          <div>
+            <label class="app-label" for="tout">เวลาออก (ถ้ายังไม่ออกให้เว้นว่าง)</label>
+            <input id="tout" type="datetime-local" class="app-input">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="app-label" for="photo">แนบรูปภาพ (ถ่ายรูปหรือเลือกไฟล์)</label>
+            <input id="photo" type="file" accept="image/*" capture="environment" class="app-input text-sm">
+            <img id="pv" alt="ตัวอย่างรูปภาพ" class="max-w-[150px] max-h-[110px] rounded-lg mt-2 hidden border border-[var(--bd)]">
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 mt-4 pt-3 border-t border-[var(--bd)]">
+          <button id="save" type="button" class="btn-primary">บันทึกข้อมูล</button>
+          <button id="resetBtn" type="button" class="btn-secondary text-sm">ล้างฟอร์ม</button>
+          <span id="msg" class="text-sm font-medium muted-text"></span>
+        </div>
+      </div>
+
+      <!-- Vehicles Currently Inside -->
+      <div class="app-card p-4">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="font-bold text-base m-0">รถที่ยังไม่ออก <span id="openCount" class="text-sm font-normal muted-text">(0)</span></h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-[560px]">
+            <thead>
+              <tr>
+                <th>ทะเบียน</th>
+                <th>ข้อมูลรถ</th>
+                <th>บ้านเลขที่</th>
+                <th>เวลาเข้า</th>
+                <th class="text-right">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="open">
+              <tr><td colspan="5" class="muted-text text-center py-4">กำลังโหลดข้อมูล...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Manager / Reports -->
+    <div id="p2" class="hidden">
+      <div class="app-card p-4 mb-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="app-label" for="from">ตั้งแต่วันที่</label>
+            <input id="from" type="date" class="app-input">
+          </div>
+          <div>
+            <label class="app-label" for="to">ถึงวันที่</label>
+            <input id="to" type="date" class="app-input">
+          </div>
+          <div>
+            <label class="app-label" for="q">ค้นหา (ทะเบียน / บ้านเลขที่ / ยี่ห้อ)</label>
+            <input id="q" class="app-input" placeholder="พิมพ์คำค้นหา...">
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 mt-3.5">
+          <button id="csv" type="button" class="btn-primary text-sm">⬇ ดาวน์โหลดไฟล์ CSV (เปิดใน Excel)</button>
+          <button id="wk" type="button" class="btn-secondary text-sm">7 วันล่าสุด</button>
+        </div>
+        <div class="text-xs muted-text mt-2">
+          แสดงข้อมูลย้อนหลัง 7 วัน · ไฟล์ CSV รองรับภาษาไทยใน Excel (ดูรูปภาพประกอบได้ในตารางด้านล่าง)
+        </div>
+      </div>
+
+      <div class="app-card p-4">
+        <div class="flex items-center justify-between mb-2">
+          <b id="cnt" class="text-base">พบ 0 รายการ</b>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-[740px]">
+            <thead>
+              <tr>
+                <th>รูป</th>
+                <th>ทะเบียน</th>
+                <th>ประเภท</th>
+                <th>ยี่ห้อ</th>
+                <th>สี</th>
+                <th>บ้านเลขที่</th>
+                <th>เข้า</th>
+                <th>ออก</th>
+              </tr>
+            </thead>
+            <tbody id="all"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Image Preview Modal -->
+  <div id="imgModal" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-4" onclick="this.classList.add('hidden');this.classList.remove('flex')">
+    <div class="relative max-w-2xl w-full flex flex-col items-center" onclick="event.stopPropagation()">
+      <img id="modalImg" src="" alt="รูปภาพขยาย" class="max-h-[80vh] max-w-full rounded-xl shadow-2xl border border-white/20">
+      <button type="button" class="mt-3 px-4 py-2 bg-white text-gray-900 rounded-lg font-semibold text-sm shadow" onclick="document.getElementById('imgModal').classList.add('hidden');document.getElementById('imgModal').classList.remove('flex')">
+        ปิดหน้าต่าง
+      </button>
+    </div>
+  </div>
+
+  <!-- Custom Notification Toast -->
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-gray-900 text-white text-sm px-4 py-2.5 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const $ = id => document.getElementById(id);
+    const DAY = 864e5;
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let visitorsCol = null;
+    let rows = [];
+    let photoData = "";
+
+    // Helper functions
+    const pad = n => String(n).padStart(2, "0");
+    const loc = d => {
+      d = new Date(d);
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    };
+    const fmt = s => s ? new Date(s).toLocaleString("th-TH", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+
+    function showToast(text) {
+      const t = $("toast");
+      t.textContent = text;
+      t.classList.remove("opacity-0");
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.add("opacity-0"), 2800);
+    }
+
+    function setMsg(text, isError = false) {
+      const m = $("msg");
+      m.textContent = text;
+      m.style.color = isError ? "#dc2626" : "var(--ok)";
+    }
+
+    // Vehicle Brands Setup
+    const CAR_BRANDS = [
+      "Toyota", "Isuzu", "Honda", "Mitsubishi", "Nissan", "Mazda", "Ford", "MG", "BYD",
+      "Suzuki", "GWM (Haval/Ora)", "Chevrolet", "Mercedes-Benz", "BMW", "Hyundai", "Kia",
+      "Volvo", "Lexus", "Subaru", "Tesla", "Neta", "Chery", "Changan", "Porsche", "Audi", "Mini", "Volkswagen"
+    ];
+    const BIKE_BRANDS = [
+      "Honda", "Yamaha", "Suzuki", "GPX", "Kawasaki", "Vespa", "Royal Enfield",
+      "Benelli", "Ducati", "Harley-Davidson", "Triumph", "BMW"
+    ];
+
+    function setBrands() {
+      const list = $("type").value === "รถยนต์" ? CAR_BRANDS : BIKE_BRANDS;
+      const sel = $("brand");
+      sel.textContent = "";
+      [""].concat(list, ["อื่นๆ"]).forEach(b => {
+        const opt = document.createElement("option");
+        opt.value = b;
+        opt.textContent = b || "-- เลือกยี่ห้อ --";
+        sel.appendChild(opt);
+      });
+      $("brand2").classList.add("hidden");
+    }
+
+    $("type").onchange = setBrands;
+    $("brand").onchange = () => {
+      if ($("brand").value === "อื่นๆ") {
+        $("brand2").classList.remove("hidden");
+        $("brand2").focus();
+      } else {
+        $("brand2").classList.add("hidden");
+      }
+    };
+
+    function resetForm() {
+      ["plate", "brand", "brand2", "color", "house", "tout", "photo"].forEach(id => $(id).value = "");
+      $("brand2").classList.add("hidden");
+      $("tin").value = loc(Date.now());
+      photoData = "";
+      $("pv").classList.add("hidden");
+      $("pv").src = "";
+    }
+
+    $("resetBtn").onclick = () => {
+      resetForm();
+      setMsg("");
+    };
+
+    // Tab switching
+    function switchTab(n) {
+      $("p1").classList.toggle("hidden", n !== 1);
+      $("p2").classList.toggle("hidden", n !== 2);
+      $("t1").classList.toggle("active", n === 1);
+      $("t2").classList.toggle("active", n === 2);
+    }
+    $("t1").onclick = () => switchTab(1);
+    $("t2").onclick = () => switchTab(2);
+
+    // Copy Share Link
+    $("copyLinkBtn").onclick = () => {
+      const url = window.location.href;
+      const temp = document.createElement("input");
+      temp.value = url;
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand("copy");
+        showToast("✓ คัดลอกลิงก์แล้ว สามารถส่งให้พนักงานใช้งานได้ทันที");
+      } catch (e) {
+        showToast("กรุณาคัดลอก URL จากแถบด้านบนเพื่อแชร์");
+      }
+      document.body.removeChild(temp);
+    };
+
+    // Image Compression & Preview
+    $("photo").onchange = e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 720;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        photoData = canvas.toDataURL("image/jpeg", 0.55);
+        $("pv").src = photoData;
+        $("pv").classList.remove("hidden");
+      };
+      img.src = URL.createObjectURL(file);
+    };
+
+    // Save Record to Firestore
+    $("save").onclick = async () => {
+      const plate = $("plate").value.trim();
+      const house = $("house").value.trim();
+      if (!plate || !house) {
+        setMsg("กรุณากรอกทะเบียนรถ และบ้านเลขที่", true);
+        return;
+      }
+      if (!visitorsCol || !currentUser) {
+        setMsg("กำลังเชื่อมต่อฐานข้อมูล กรุณารอสักครู่แล้วลองใหม่", true);
+        return;
+      }
+
+      const saveBtn = $("save");
+      saveBtn.disabled = true;
+      setMsg("กำลังบันทึก...");
+
+      const toIso = v => v ? new Date(v).toISOString() : "";
+      const id = "v" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const brandVal = $("brand").value === "อื่นๆ" ? $("brand2").value.trim() : $("brand").value;
+
+      try {
+        await setDoc(doc(visitorsCol, id), {
+          plate,
+          type: $("type").value,
+          brand: brandVal,
+          color: $("color").value.trim(),
+          house,
+          timeIn: toIso($("tin").value) || new Date().toISOString(),
+          timeOut: toIso($("tout").value),
+          photo: photoData,
+          createdAt: Date.now()
+        });
+        resetForm();
+        setMsg("✓ บันทึกข้อมูลเรียบร้อยแล้ว");
+        showToast("✓ บันทึกทะเบียน " + plate + " เรียบร้อย");
+      } catch (err) {
+        setMsg("บันทึกไม่สำเร็จ: " + (err.message || err.code), true);
+      } finally {
+        saveBtn.disabled = false;
+      }
+    };
+
+    // Render Tables
+    function createCell(tr, text, cls = "") {
+      const td = document.createElement("td");
+      td.textContent = text;
+      if (cls) td.className = cls;
+      tr.appendChild(td);
+      return td;
+    }
+
+    function filteredRows() {
+      const fromTs = $("from").value ? new Date($("from").value + "T00:00:00").getTime() : 0;
+      const toTs = $("to").value ? new Date($("to").value + "T23:59:59").getTime() : Infinity;
+      const queryText = $("q").value.trim().toLowerCase();
+
+      return rows.filter(r => {
+        const tIn = new Date(r.timeIn).getTime();
+        const matchDate = tIn >= fromTs && tIn <= toTs;
+        const searchable = `${r.plate || ""} ${r.house || ""} ${r.brand || ""} ${r.color || ""}`.toLowerCase();
+        return matchDate && (!queryText || searchable.includes(queryText));
+      });
+    }
+
+    function render() {
+      // 1. Open vehicles list
+      const openBody = $("open");
+      openBody.textContent = "";
+      const openList = rows.filter(r => !r.timeOut);
+      $("openCount").textContent = `(${openList.length} คัน)`;
+
+      if (!openList.length) {
+        const tr = document.createElement("tr");
+        const td = createCell(tr, "ไม่มีรถค้างอยู่ในพื้นที่", "muted-text text-center py-4");
+        td.colSpan = 5;
+        openBody.appendChild(tr);
+      } else {
+        openList.forEach(r => {
+          const tr = document.createElement("tr");
+          createCell(tr, r.plate, "status-in");
+          const info = [r.type, r.brand, r.color].filter(Boolean).join(" · ");
+          createCell(tr, info || "-");
+          createCell(tr, r.house);
+          createCell(tr, fmt(r.timeIn));
+
+          const actionTd = document.createElement("td");
+          actionTd.className = "text-right";
+          const outBtn = document.createElement("button");
+          outBtn.type = "button";
+          outBtn.className = "btn-primary btn-sm";
+          outBtn.textContent = "บันทึกออก";
+          outBtn.onclick = async () => {
+            if (!visitorsCol || !currentUser) return;
+            outBtn.disabled = true;
+            outBtn.textContent = "กำลังบันทึก...";
+            try {
+              await updateDoc(doc(visitorsCol, r.id), { timeOut: new Date().toISOString() });
+              showToast("✓ บันทึกเวลาออก " + r.plate + " แล้ว");
+            } catch (e) {
+              showToast("เกิดข้อผิดพลาด: " + e.message);
+              outBtn.disabled = false;
+              outBtn.textContent = "บันทึกออก";
+            }
+          };
+          actionTd.appendChild(outBtn);
+          tr.appendChild(actionTd);
+          openBody.appendChild(tr);
+        });
+      }
+
+      // 2. Manager report table
+      const reportList = filteredRows();
+      const allBody = $("all");
+      allBody.textContent = "";
+      $("cnt").textContent = `พบ ${reportList.length} รายการ`;
+
+      if (!reportList.length) {
+        const tr = document.createElement("tr");
+        const td = createCell(tr, "ไม่พบข้อมูลในช่วงเวลาหรือคำค้นหาที่เลือก", "muted-text text-center py-4");
+        td.colSpan = 8;
+        allBody.appendChild(tr);
+      } else {
+        reportList.forEach(r => {
+          const tr = document.createElement("tr");
+          const imgTd = document.createElement("td");
+          if (r.photo) {
+            const img = document.createElement("img");
+            img.src = r.photo;
+            img.alt = r.plate;
+            img.className = "w-14 h-10 object-cover rounded-md cursor-pointer border border-[var(--bd)] hover:opacity-85";
+            img.onclick = () => {
+              $("modalImg").src = r.photo;
+              $("imgModal").classList.remove("hidden");
+              $("imgModal").classList.add("flex");
+            };
+            imgTd.appendChild(img);
+          } else {
+            imgTd.textContent = "-";
+            imgTd.className = "muted-text";
+          }
+          tr.appendChild(imgTd);
+
+          createCell(tr, r.plate, "font-semibold");
+          createCell(tr, r.type || "รถยนต์");
+          createCell(tr, r.brand || "-");
+          createCell(tr, r.color || "-");
+          createCell(tr, r.house);
+          createCell(tr, fmt(r.timeIn));
+          createCell(tr, r.timeOut ? fmt(r.timeOut) : "ยังไม่ออก", r.timeOut ? "status-out" : "status-in");
+          allBody.appendChild(tr);
+        });
+      }
+    }
+
+    function setLast7Days() {
+      $("from").value = loc(Date.now() - 6 * DAY).slice(0, 10);
+      $("to").value = loc(Date.now()).slice(0, 10);
+      render();
+    }
+
+    $("wk").onclick = setLast7Days;
+    ["from", "to", "q"].forEach(id => $(id).oninput = render);
+
+    // Export CSV
+    $("csv").onclick = () => {
+      const list = filteredRows();
+      if (!list.length) {
+        showToast("ไม่มีข้อมูลในช่วงที่เลือกสำหรับดาวน์โหลด");
+        return;
+      }
+      const esc = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+      const header = ["ทะเบียนรถ", "ประเภท", "ยี่ห้อ", "สี", "บ้านเลขที่", "เวลาเข้า", "เวลาออก"].map(esc).join(",");
+      const bodyLines = list.slice().sort((a, b) => a.createdAt - b.createdAt).map(r => [
+        r.plate,
+        r.type || "รถยนต์",
+        r.brand || "",
+        r.color || "",
+        r.house,
+        r.timeIn ? loc(r.timeIn).replace("T", " ") : "",
+        r.timeOut ? loc(r.timeOut).replace("T", " ") : "ยังไม่ออก"
+      ].map(esc).join(","));
+
+      const csvContent = "\ufeff" + [header, ...bodyLines].join("\r\n");
+      const filename = "visitors_" + loc(Date.now()).slice(0, 10) + ".csv";
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast("✓ ดาวน์โหลดไฟล์ CSV เรียบร้อย");
+    };
+
+    // Initialize UI defaults
+    setBrands();
+    resetForm();
+    setLast7Days();
+
+    // Initialize Firebase & Real-time Sync (Public Shared Collection for all staff)
+    async function initCloudSync() {
+      try {
+        const appId = typeof __app_id !== "undefined" ? __app_id : "default-visitor-app";
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        onAuthStateChanged(auth, user => {
+          currentUser = user;
+          if (!user) return;
+
+          $("connStatus").textContent = "🟢 ออนไลน์ (ซิงค์ข้อมูลร่วมกัน)";
+          $("connStatus").style.color = "var(--ok)";
+
+          // Public collection path so all general staff with the link share the exact same live data
+          visitorsCol = collection(db, "artifacts", appId, "public", "data", "visitors");
+          const cutoff = Date.now() - 7 * DAY;
+
+          onSnapshot(
+            visitorsCol,
+            snapshot => {
+              rows = snapshot.docs
+                .map(d => ({ id: d.id, ...d.data() }))
+                .filter(item => (item.createdAt || 0) >= cutoff)
+                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+              render();
+            },
+            err => {
+              $("connStatus").textContent = "🔴 โหลดข้อมูลขัดข้อง";
+              setMsg("ไม่สามารถโหลดข้อมูลได้: " + err.message, true);
+            }
+          );
+        });
+      } catch (e) {
+        $("connStatus").textContent = "🔴 เชื่อมต่อไม่สำเร็จ";
+        setMsg("ไม่สามารถเชื่อมต่อฐานข้อมูลได้: " + e.message, true);
+      }
+    }
+
+    initCloudSync();
+  </script>
+</body>
+</html>
+```
